@@ -196,9 +196,9 @@ textarea.inp{height:110px;padding:12px 14px;font-size:16px;resize:none}
 :is(.ib,.addb,.nav button):active{transform:scale(.88)}
 .day:active .n{transform:scale(.85)}
 .ck:active{transform:scale(.82)}
-.anim.enter{animation:rise .38s cubic-bezier(.2,.9,.3,1) both}
-.anim.push{animation:slideIn .34s cubic-bezier(.2,.9,.3,1) both}
-.anim.back{animation:slideBack .34s cubic-bezier(.2,.9,.3,1) both}
+.anim.a-enter{animation:rise .38s cubic-bezier(.2,.9,.3,1) both}
+.anim.a-push{animation:slideIn .34s cubic-bezier(.2,.9,.3,1) both}
+.anim.a-back{animation:slideBack .34s cubic-bezier(.2,.9,.3,1) both}
 .anim :is(.list,.obb,.fm,.stats,.sbody,.ill)>*,.anim .scroll>.box{animation:rise .5s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(var(--i,0)*50ms + 80ms)}
 .anim .hero{animation:rise .5s cubic-bezier(.2,.9,.3,1) both}
 .anim .gauge i{animation:grow 1s .25s cubic-bezier(.2,.9,.3,1) both}
@@ -477,7 +477,7 @@ const splash=()=>`<div class="scr splash" data-act="splash">${sb()}<div class="s
 function render(){const R={splash,ob,home,my,detail,contract,search,form,cform:cformScr}[S.route]||home;app.innerHTML=R()+overlay()+(S.toast?`<div class="toast" role="status" style="${['detail','form','cform','ob'].includes(S.route)?'bottom:96px':''}"><span>${esc(S.toast.msg)}</span>${S.toast.undo?'<button data-act="undo">되돌리기</button>':''}</div>`:'');
  if(S.route==='splash'){clearTimeout(splashT);splashT=setTimeout(()=>{if(S.route==='splash'){S.route=S.afterSplash||'ob';S.ob.step=1;render()}},S.afterSplash?1900:2500)}
  const rk=S.route+(S.route==='ob'?S.ob.step:''),changed=rk!==lastKey,sc=app.querySelector('.scr');
- if(changed&&sc){const PU=['detail','form','search','cform'];let a='enter';if(PU.includes(S.route))a='push';else if(S.route==='ob'&&lastRoute==='ob')a=S.ob.step>lastStep?'push':'back';else if(PU.includes(lastRoute))a='back';sc.classList.add('anim',a)}
+ if(changed&&sc){const PU=['detail','form','search','cform'];let a='a-enter';if(PU.includes(S.route))a='a-push';else if(S.route==='ob'&&lastRoute==='ob')a=S.ob.step>lastStep?'a-push':'a-back';else if(PU.includes(lastRoute))a='a-back';sc.classList.add('anim',a)}
  app.classList.toggle('selpop',S.route==='home'&&!changed&&S.sel!==lastSel);
  lastKey=rk;lastRoute=S.route;lastStep=S.ob.step;lastSel=S.sel;
  app.querySelectorAll('.list,.obb,.fm,.stats,.sbody,.ill,.scroll').forEach(c=>{let i=0;for(const el of c.children)el.style.setProperty('--i',Math.min(i++,12))});
