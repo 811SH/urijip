@@ -262,10 +262,11 @@ function home(){
  const map=occ(y,m),first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();const cells=[];for(let i=0;i<first;i++)cells.push(0);for(let d=1;d<=days;d++)cells.push(d);while(cells.length%7)cells.push(0);
  const dotsFor=es=>{const seen=new Set();return es.filter(e=>{const s=e.it.cat+e.done;if(seen.has(s))return false;seen.add(s);return true}).slice(0,3).map(e=>`<i class="${e.done?'h':''}" style="${e.done?`color:${CAT[e.it.cat][0]}`:`background:${CAT[e.it.cat][0]}`}"></i>`).join('')};
  const dayBtn=(dt,es)=>{const k=key(dt);return `<button class="day ${k===key(TODAY)?'t':''} ${k===S.sel&&k!==key(TODAY)?'s':''}" data-act="day:${k}" aria-label="${dt.getMonth()+1}월 ${dt.getDate()}일"><span class="n">${dt.getDate()}</span><span class="dots">${dotsFor(es||[])}</span></button>`};
- h+=`<div class="grid">${cells.map(d=>d?dayBtn(new Date(y,m,d),map[key(new Date(y,m,d))]):'<span class="day"></span>').join('')}</div>`;
+ const rows=cells.length/7;let show=cells;if(S.sheet!=='peek'){const sd0=P(S.sel);let wi=0;if(sd0.getFullYear()===y&&sd0.getMonth()===m)wi=Math.floor((first+sd0.getDate()-1)/7);show=cells.slice(wi*7,wi*7+7)}
+ h+=`<div class="grid" data-rows="${rows}">${show.map(d=>d?dayBtn(new Date(y,m,d),map[key(new Date(y,m,d))]):'<span class="day"></span>').join('')}</div>`;
  // sheet
  const sd=P(S.sel),smap=occ(sd.getFullYear(),sd.getMonth()),es=(smap[S.sel]||[]),due=es.filter(e=>!e.done),done=es.filter(e=>e.done&&!due.some(x=>x.it===e.it));const n=diff(TODAY,sd);
- h+=`<section class="sheet ${mx?'max':''}" id="sheet"><div class="grab"><button class="handle" data-act="sheet" aria-label="${mx?'시트 내리기':'시트 끝까지 올리기'}"><i></i></button>`;
+ h+=`<section class="sheet ${mx?'max':''}" id="sheet"><div class="grab"><button class="handle" data-act="sheet" aria-label="${mx?'시트 내리기':'시트 올리기'}"><i></i></button>`;
  if(mx){const ws=addC(sd,[-sd.getDay(),'d']);const wk=[...Array(7)].map((_,i)=>addC(ws,[i,'d']));const wm={};for(const d of wk){wm[key(d)]=occ(d.getFullYear(),d.getMonth())[key(d)]}
   h+=`<div class="wkstrip"><button class="ib" data-act="wk:-1" aria-label="이전 주">${I('chevL','#6b7280',20)}</button><div class="wkd">${wk.map(d=>`<div class="wdc"><span>${WK[d.getDay()]}</span>${dayBtn(d,wm[key(d)])}</div>`).join('')}</div><button class="ib" data-act="wk:1" aria-label="다음 주">${I('chevR','#6b7280',20)}</button></div>`}
  h+=`<div class="srow"><h2>${mdw(sd)}${n===0?'<span class="tag">오늘</span>':''}</h2><span>${n===0?(es.length?`${es.length}건`:''):dl(n)}</span></div></div><div class="sbody">`;
@@ -281,18 +282,21 @@ function home(){
 /* bottom sheet: positions + drag */
 let ignoreClick=0;
 function sheetTops(){const hdEl=app.querySelector('.hd'),g=app.querySelector('.grid');if(!hdEl||!g)return null;const navEl=app.querySelector('.nav'),navH=navEl?navEl.offsetHeight:88;
- const maxTop=hdEl.offsetTop+hdEl.offsetHeight+4;const peekTop=Math.max(maxTop+80,Math.min(g.offsetTop+g.offsetHeight+10,app.clientHeight-navH-96));return{maxTop,peekTop}}
-function placeSheet(){const sh=document.getElementById('sheet');if(!sh)return;const t=sheetTops();if(!t)return;sh.style.top=(S.sheet==='max'?t.maxTop:t.peekTop)+'px';bindSheet(sh)}
+ const maxTop=hdEl.offsetTop+hdEl.offsetHeight+4,rows=+g.dataset.rows||5;const peekTop=Math.max(maxTop+80,Math.min(g.offsetTop+rows*44+10,app.clientHeight-navH-96));let halfTop=g.offsetTop+44+10;if(halfTop>peekTop-60||halfTop<maxTop+60)halfTop=null;return{maxTop,halfTop,peekTop}}
+const stageTop=(t,st)=>st==='max'?t.maxTop:st==='half'&&t.halfTop?t.halfTop:t.peekTop;
+const stages=t=>[['max',t.maxTop],...(t.halfTop?[['half',t.halfTop]]:[]),['peek',t.peekTop]];
+function placeSheet(){const sh=document.getElementById('sheet');if(!sh)return;const t=sheetTops();if(!t)return;if(S.sheet==='half'&&!t.halfTop)S.sheet='max';sh.style.top=stageTop(t,S.sheet)+'px';bindSheet(sh)}
 function bindSheet(sh){if(sh._b)return;sh._b=1;const body=sh.querySelector('.sbody');let d=null;
  const start=(y,target)=>{const onGrab=!!target.closest('.grab');d={y0:y,top0:sh.offsetTop,onGrab,moved:false,t:sheetTops(),last:y,lt:Date.now(),v:0}};
  const move=(y,e)=>{if(!d||!d.t)return;const sc=APP?1:(parseFloat(document.getElementById('wrapP').style.getPropertyValue('--s'))||1);const dy=(y-d.y0)/sc;
   if(!d.moved){if(Math.abs(dy)<6)return;
-   if(!d.onGrab){if(S.sheet==='max'&&(dy<0||body.scrollTop>0)){d=null;return}if(S.sheet==='peek'&&dy>0){d=null;return}}
+   if(!d.onGrab){if(S.sheet==='max'&&(dy<0||body.scrollTop>0)){d=null;return}if(S.sheet==='half'&&dy>0&&body.scrollTop>0){d=null;return}if(S.sheet==='peek'&&dy>0){d=null;return}}
    d.moved=true;sh.style.transition='none'}
   const now=Date.now();d.v=(y-d.last)/Math.max(1,now-d.lt);d.last=y;d.lt=now;
   sh.style.top=Math.min(d.t.peekTop+40,Math.max(d.t.maxTop,d.top0+dy))+'px';if(e.cancelable)e.preventDefault()};
- const end=()=>{if(!d)return;const was=d;d=null;if(!was.moved)return;ignoreClick=Date.now();sh.style.transition='';const top=sh.offsetTop,mid=(was.t.maxTop+was.t.peekTop)/2;
-  const next=was.v<-0.4?'max':was.v>0.4?'peek':(top<mid?'max':'peek');if(next!==S.sheet){S.sheet=next;render()}else sh.style.top=(next==='max'?was.t.maxTop:was.t.peekTop)+'px'};
+ const end=()=>{if(!d)return;const was=d;d=null;if(!was.moved)return;ignoreClick=Date.now();sh.style.transition='';const top=sh.offsetTop,st=stages(was.t);
+  let next;if(was.v<-0.35){const up=st.filter(x=>x[1]<top-8);next=(up.length?up[up.length-1]:st[0])[0]}else if(was.v>0.35){const dn=st.filter(x=>x[1]>top+8);next=(dn.length?dn[0]:st[st.length-1])[0]}else next=st.reduce((a,b)=>Math.abs(b[1]-top)<Math.abs(a[1]-top)?b:a)[0];
+  if(next!==S.sheet){S.sheet=next;render()}else sh.style.top=stageTop(was.t,next)+'px'};
  sh.addEventListener('touchstart',e=>start(e.touches[0].clientY,e.target),{passive:true});
  sh.addEventListener('touchmove',e=>move(e.touches[0].clientY,e),{passive:false});
  sh.addEventListener('touchend',end);sh.addEventListener('touchcancel',end);
@@ -397,7 +401,7 @@ function overlay(){if(!S.ov)return '';let b='';
  return `<div class="dim" data-act="close"></div><div class="bs" role="dialog"><div class="handle"><i></i></div>${b}</div>`}
 
 /* ---------- SPLASH ---------- */
-const splash=()=>`<div class="scr splash" data-act="splash">${sb()}<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px"><span class="appi" style="width:84px;height:84px">${I('house','#f3ede3',44,1.8)}</span><div style="font-size:30px;font-weight:700;line-height:1.2">우리집</div><div style="font-size:14px;color:var(--wk)">놓치기 쉬운 집 관리, 날짜에 맞춰 챙겨드려요</div></div><div class="mt" style="padding-bottom:40px">v0.3.2</div></div>`;
+const splash=()=>`<div class="scr splash" data-act="splash">${sb()}<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px"><span class="appi" style="width:84px;height:84px">${I('house','#f3ede3',44,1.8)}</span><div style="font-size:30px;font-weight:700;line-height:1.2">우리집</div><div style="font-size:14px;color:var(--wk)">놓치기 쉬운 집 관리, 날짜에 맞춰 챙겨드려요</div></div><div class="mt" style="padding-bottom:40px">v0.3.4</div></div>`;
 
 /* ---------- RENDER ---------- */
 function render(){const R={splash,ob,home,my,detail,contract,search,form,cform:cformScr}[S.route]||home;app.innerHTML=R()+overlay()+(S.toast?`<div class="toast" role="status" style="${['detail','form','cform','ob'].includes(S.route)?'bottom:96px':''}"><span>${esc(S.toast.msg)}</span>${S.toast.undo?'<button data-act="undo">되돌리기</button>':''}</div>`:'');
@@ -412,7 +416,7 @@ function act(a,v){const o=S.ob;switch(a){
  case 'goToday':S.ym=[TODAY.getFullYear(),TODAY.getMonth()];S.sel=key(TODAY);break;
  case 'mon':{let[y,m]=S.ym;m+=+v;if(m<0){m=11;y--}if(m>11){m=0;y++}S.ym=[y,m];break}
  case 'filter':S.filter=v;break;
- case 'sheet':S.sheet=S.sheet==='max'?'peek':'max';break;
+ case 'sheet':{const t=sheetTops();S.sheet=S.sheet==='peek'?(t&&t.halfTop?'half':'max'):S.sheet==='half'?'max':'peek';break}
  case 'wk':{const d=addC(P(S.sel),[7*(+v),'d']);S.sel=key(d);S.ym=[d.getFullYear(),d.getMonth()];break}
  case 'hintOff':S.hintOff=true;save();break;
  case 'complete':complete(v);return;
